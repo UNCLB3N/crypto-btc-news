@@ -1,0 +1,34 @@
+from flask import Flask, jsonify
+import requests
+import os
+
+app = Flask(__name__)
+
+# Use environment variable if available, otherwise hardcode (not recommended)
+API_KEY = os.getenv("CRYPTOPANIC_TOKEN", "auth_token:c7f7a9bef4945d9c0e14edb3802cf04992f6015e")
+URL = f"https://cryptopanic.com/api/developer/v2/posts/?auth_token=c7f7a9bef4945d9c0e14edb3802cf04992f6015e&currencies[]=BTC&filter=important&hot&bad&rising=news"
+
+@app.route('/')
+def home():
+    return jsonify({"status": "running"})
+@app.route('/btcnews')
+def btcnews():
+    try:
+        response = requests.get(URL)
+        data = response.json()
+        # Filter for BTC news only
+        btc_news = [
+            {
+                "title": post.get("title"),
+                "url": post.get("url"),
+                "published_at": post.get("published_at"),
+                "source": post.get("source", {}).get("title")
+            }
+            for post in data.get("results", [])
+        ]
+        return jsonify(btc_news)
+    except Exception as e:
+        return jsonify({"error": str(e)})
+if __name__ == "__main__":
+    # Run Flask on port 8080 for Render
+    app.run(host="0.0.0.0", port=8080)
